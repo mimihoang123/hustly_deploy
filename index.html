@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hustly squad prototype</title>
+<meta name="claude:search" content="Clickable prototype of a team-first mode added to a student competition platform, styled like the platform's own dark interface. Users onboard, browse AI-ranked teammate cards with filters, invite people into a forming team, run a Team Trial mini case over Google Meet with an AI note-taker, see a chemistry check, form squads and get competition suggestions for the whole squad. Calls a real LLM through a serverless endpoint when available.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161a;--card:#1c1e22;--card2:#24272d;--line:#2c2f35;--line2:#44474d;--ink:#fff;--mut:#808080;--mut2:#b7b7b7;--cnt:#2c313a;--gr:#4ade80;--grbg:rgba(34,197,94,.14);--ai:#c4b5fd;--brand:linear-gradient(90deg,#fb923c,#ec4899,#8b5cf6);--icon:linear-gradient(135deg,#ec4899,#fb923c);--red:#f87171}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(1100px 380px at 50% -140px,rgba(56,72,170,.55),transparent 70%),var(--bg);min-height:100vh}
+body.dk{background:#0b0b0c}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.2}
+.hide{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:12px 16px 140px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:rgba(10,11,13,.35)}
+.hd{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 16px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;line-height:1;font-size:15px;background:none;border:0;padding:0}
+.logo svg{width:34px;height:34px}
+nav{flex:1;display:flex;justify-content:center;gap:28px}
+nav button{background:none;border:0;color:var(--mut2);padding:6px 2px;border-bottom:2px solid transparent;font-size:14px}
+nav button.on{color:#fff;border-color:#fff;font-weight:600}
+.new{background:var(--brand);color:#fff;border-radius:9999px;font-size:10px;font-weight:700;padding:1px 6px;margin-left:5px;vertical-align:2px}
+.rt{display:flex;align-items:center;gap:10px}
+.cp{background:#f3f5f8;color:#111;border:0;border-radius:9999px;height:34px;padding:0 16px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.lang{width:30px;height:30px;border-radius:50%;background:#000;display:grid;place-items:center;font-size:11px;font-weight:700}
+@media(max-width:860px){nav{gap:12px}nav button{font-size:13px}.cp,.lang,.logo span{display:none}}
+</style>
+<header class="top">
+<div class="hd">
+<button class="logo" data-go="home"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="1.5"><path d="M3 25 L15 5 L29 25 Z"/><path d="M8 25 L15 13 L23 25"/><path d="M12 25 L15 19 L18 25"/></svg><span>hustly<br>space</span></button>
+<nav id="nav">
+<button data-go="home">Home</button>
+<button data-soon="1">Projects</button>
+<button data-go="pocket">Your Activities</button>
+<button data-go="squads">Squad<span class="new">New</span></button>
+</nav>
+<div class="rt"><button class="cp" data-soon="1">+ Create Project</button><span class="lang">VI</span><span id="meav"></span></div>
+</div>
+</header>
+
+<style>
+.flow{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(10,11,13,.96);border-top:1px solid var(--line);padding:8px 16px}
+.flow .in{max-width:1240px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.steps{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.steps button{border:1px solid var(--line2);background:none;border-radius:9999px;font-size:12px;padding:3px 10px;color:var(--mut2)}
+.steps button.on{background:#fff;color:#000;border-color:#fff}
+.steps button.done{color:var(--gr);border-color:rgba(74,222,128,.4)}
+.hint{font-size:12px;color:var(--ai);flex-basis:100%}
+.aim{font-size:11px;border-radius:9999px;padding:2px 8px;border:1px solid var(--line2);color:var(--mut2)}
+.aim.live{color:var(--gr);border-color:rgba(74,222,128,.4)}
+</style>
+<div class="flow"><div class="in"><div class="steps" id="steps"></div><span class="aim" id="aim">AI: chưa gọi</span><div class="hint" id="hint"></div></div></div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.btn{border:1px solid var(--line2);background:transparent;border-radius:9999px;padding:8px 16px;min-height:38px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.w{background:#fff;color:#14161a;border-color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:9999px;padding:3px 10px;font-size:12px;background:var(--cnt);color:var(--mut2);white-space:nowrap}
+.pill.g{background:var(--grbg);color:var(--gr);font-weight:600;border:1px solid rgba(74,222,128,.3)}
+.pill.r{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.3);font-weight:600}
+.pill.grad{background:linear-gradient(var(--card),var(--card)) padding-box,var(--brand) border-box;border:1px solid transparent;color:#fff;font-weight:600}
+.pill.grad i{width:6px;height:6px;border-radius:50%;background:#a78bfa}
+.open{background:var(--grbg);color:var(--gr);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.cnt{background:var(--cnt);color:var(--mut2);border-radius:9999px;font-size:10px;font-weight:600;padding:2px 6px}
+.ic{display:inline-flex;align-items:center;gap:4px;color:var(--mut2);font-size:12px;white-space:nowrap}
+.ic svg{width:13px;height:13px}
+.sq{width:36px;height:36px;border-radius:10px;background:var(--icon);display:grid;place-items:center;flex:none}
+.sq svg{width:18px;height:18px}
+.av{display:block;flex:none;overflow:hidden}
+.mut{color:var(--mut2)}
+.sm{font-size:12px;color:var(--mut)}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:40;background:#fff;color:#000;border-radius:12px;padding:10px 16px;font-weight:600;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:min(92vw,560px)}
+.dots i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#a78bfa;animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:.2}}
+</style>
+
+<style>
+.onb{max-width:600px;margin:30px auto 0;padding:28px}
+.onb h1{font-size:26px;font-weight:800;margin-bottom:6px}
+.prog{display:flex;gap:6px;margin-bottom:22px}
+.prog i{height:4px;flex:1;border-radius:4px;background:var(--line2)}
+.prog i.on{background:#4ade80}
+.fl{display:block;font-size:13px;font-weight:600;margin:16px 0 6px}
+.ip{width:100%;background:#111317;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px}
+textarea.ip{min-height:72px;resize:vertical}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{border:1px solid var(--line2);background:none;border-radius:9999px;padding:6px 13px;font-size:13px;min-height:36px}
+.picks button.on{background:#fff;color:#000;border-color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.aibox{border-radius:12px;padding:14px 16px;margin-top:14px;background:linear-gradient(#17181c,#17181c) padding-box,var(--brand) border-box;border:1px solid transparent}
+.aibox b{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+<section id="s-onb" class="wrap">
+<div class="card onb">
+<div class="prog"><i id="p1"></i><i id="p2"></i><i id="p3"></i></div>
+<div id="o1">
+<h1>Chào bạn, làm quen chút nhé</h1>
+<p class="mut" style="margin:0">AI dùng câu trả lời để tìm người hợp với bạn, không phải để chấm điểm bạn.</p>
+<label class="fl" for="fname">Tên của bạn</label><input class="ip" id="fname" value="Mỹ Hoàng">
+<label class="fl" for="fschool">Trường · năm học · thành phố</label><input class="ip" id="fschool" value="VinUni · năm 3 · Hà Nội">
+<label class="fl" for="fnow">Bạn đang làm gì / đang nhắm cuộc thi nào?</label><textarea class="ip" id="fnow">Đang muốn thử hackathon về sản phẩm, chưa có đội cố định.</textarea>
+<div class="row"><button class="btn w" data-o="2">Tiếp tục</button></div>
+</div>
+<div id="o2" class="hide">
+<h1>Điểm mạnh, điểm yếu của bạn</h1>
+<p class="mut" style="margin:0">Chọn thật lòng. Đội tốt là đội bù trừ cho nhau.</p>
+<span class="fl">Bạn mạnh ở</span><div class="picks" id="pk-str"></div>
+<span class="fl">Bạn còn yếu ở</span><div class="picks" id="pk-weak"></div>
+<span class="fl">Bạn quan tâm mảng</span><div class="picks" id="pk-int"></div>
+<label class="fl" for="fwant">Bạn đang chờ đợi gì ở đồng đội tiếp theo?</label><textarea class="ip" id="fwant">Người code được, chịu khó, nhắn tin phản hồi nhanh.</textarea>
+<div class="row"><button class="btn" data-o="1">Quay lại</button><button class="btn w" data-o="3">Tạo hồ sơ</button></div>
+</div>
+<div id="o3" class="hide">
+<h1>Hồ sơ thi đấu của bạn</h1>
+<div class="aibox" id="aiload"><span class="dots"><i></i><i></i><i></i></span> AI đang đọc câu trả lời và xếp hạng đồng đội phù hợp…</div>
+<div id="aidone" class="hide">
+<div class="aibox"><b>AI tóm tắt</b><p id="aisum" style="margin:6px 0 0"></p></div>
+<div class="row"><button class="btn w" data-go="home">Xem đồng đội hợp với mình</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<style>
+.modes{display:flex;gap:6px;margin:6px 0 12px}
+.modes button{border:1px solid var(--line);background:var(--card);border-radius:9999px;padding:7px 16px;font-weight:600;font-size:13px;color:var(--mut2)}
+.modes button.on{background:#fff;color:#000;border-color:#fff}
+.srch{display:flex;gap:10px;margin-bottom:16px}
+.srch input{flex:1;background:#111317;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:14px}
+.srch button{background:#fff;color:#14161a;border:0;border-radius:12px;padding:0 20px;font-weight:600}
+.g3{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:16px;align-items:start}
+.fcard{padding:14px 14px 6px;position:sticky;top:72px}
+.fcard h3{font-size:14px;margin-bottom:6px}
+.fsec{border-top:1px solid var(--line);padding:10px 0}
+.fsec h4{margin:0 0 6px;font-size:11px;color:var(--mut);font-weight:600;letter-spacing:.04em}
+.fopt{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:var(--mut2);cursor:pointer}
+.fopt input{width:16px;height:16px;accent-color:#fff;margin:0}
+.fopt .cnt{margin-left:auto}
+.promo{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-bottom:12px;flex-wrap:wrap}
+.promo .tx{flex:1 1 200px}
+.promo h3{font-size:14px}
+.promo form{display:flex;flex:2 1 300px;background:#111317;border:1px solid var(--line);border-radius:9999px;padding:4px}
+.promo form input{flex:1;background:none;border:0;padding:6px 12px;font-size:14px;outline:none}
+.promo form button{background:#fff;color:#000;border:0;border-radius:9999px;padding:6px 16px;font-weight:600}
+.shown{font-size:13px;color:var(--mut2);margin:14px 0 10px}
+.cc{display:flex;gap:16px;padding:14px;margin-bottom:12px}
+.cc .thumb{flex:none;width:120px;height:120px;border-radius:12px;overflow:hidden;background:var(--card2);display:grid;place-items:center;font-weight:800;text-align:center;padding:6px;line-height:1.1}
+.cc .bd{flex:1;display:flex;flex-direction:column;gap:6px}
+.cc .r1{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.cc h3{font-size:19px;font-weight:700}
+.cc .meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.cc .tags{display:flex;flex-wrap:wrap;gap:6px}
+.why{font-size:13px;color:#ddd6fe;background:rgba(139,92,246,.1);border-radius:8px;padding:8px 10px}
+.why b{color:var(--ai)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.ok{color:var(--gr)!important;border-color:rgba(74,222,128,.45)!important;background:transparent!important}
+.wait{color:#fbbf24!important;border-color:rgba(251,191,36,.45)!important;background:transparent!important}
+@media(max-width:620px){.cc .thumb{width:76px;height:76px;font-size:11px}.cc h3{font-size:16px}}
+.side{display:grid;gap:14px;position:sticky;top:72px}
+.sc{padding:14px}
+.sc .hh{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:8px}
+.sc .hh svg{width:16px;height:16px}
+.li{display:flex;gap:10px;align-items:center;padding:7px 0}
+.li .t{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .s{font-size:11px;color:var(--mut)}
+.mini{width:38px;height:38px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:9px;font-weight:800;text-align:center;line-height:1.05;overflow:hidden}
+.more{font-size:12px;color:#93c5fd;background:none;border:0;padding:4px 0}
+.slot{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.slot .ph{width:36px;height:36px;border-radius:50%;border:2px dashed var(--line2);flex:none}
+.slot .x{margin-left:auto;background:none;border:0;color:var(--mut);font-size:12px}
+.need{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.stack{display:flex}.stack .av{border:2px solid var(--card);margin-left:-8px}.stack .av:first-child{margin-left:0}
+@media(max-width:1080px){.g3{grid-template-columns:minmax(0,1fr) 290px}.fcol{display:none}}
+@media(max-width:780px){.g3{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}}
+</style>
+<section id="s-home" class="wrap hide">
+<div class="modes"><button data-mode="people">Đồng đội <span class="new">New</span></button><button data-mode="comps">Cuộc thi</button></div>
+<div class="srch"><input id="q" placeholder="Search by hackathon title or keyword"><button id="qbtn">Search</button></div>
+<div class="g3">
+<div class="fcol"><div class="card fcard" id="filters"></div></div>
+<div id="center"></div>
+<div class="side" id="right"></div>
+</div>
+</section>
+
+<style>
+.pkrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.pkrow input{width:20px;height:20px;accent-color:#fff;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.pt{font-size:28px;font-weight:800;margin:8px 0 4px}
+</style>
+<section id="s-pocket" class="wrap hide">
+<h1 class="pt">Your Activities · Pocket</h1>
+<p class="mut" style="margin:0 0 16px">Những người bạn đã lưu làm "reference". Tick để gửi lời mời vào đội đang ghép.</p>
+<div class="two"><div class="card sc" id="pklist"></div><div class="card sc" id="pkside"></div></div>
+</section>
+
+<style>
+.pool .bar{display:flex;align-items:center;gap:18px;border-bottom:1px solid #1f2023;padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap}
+.circ{width:34px;height:34px;border-radius:50%;border:1px solid #333;background:none;display:grid;place-items:center;flex:none}
+.pool .tab{background:none;border:0;color:var(--mut2);font-weight:500;padding:4px 0}
+.pool .tab.on{color:#fff;font-weight:700}
+.st{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut2)}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--gr)}
+.big{font-size:clamp(22px,3.4vw,32px);font-weight:800;text-transform:uppercase;letter-spacing:-.01em;margin:4px 0 16px}
+.p3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.p3{grid-template-columns:minmax(0,1fr)}}
+.pc{background:#141416;border:1px solid #232428;border-radius:14px;padding:16px}
+.lab{font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.lab .pb{display:flex;gap:4px}.lab .pb i{width:18px;height:4px;border-radius:4px;background:#333}.lab .pb i.on{background:var(--gr)}
+.cd{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.cd div{border:1px solid #2a2b30;border-radius:10px;text-align:center;padding:8px 0}
+.cd b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.cd span{font-size:11px;color:var(--mut)}
+.mem{display:flex;gap:10px;align-items:center;padding:7px 0}
+.mem .t{font-size:13px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.tile{background:#202227;border-radius:10px;aspect-ratio:16/10;display:grid;place-items:center;position:relative;border:2px solid transparent}
+.tile.talk{border-color:#8ab4f8}
+.tile span{position:absolute;left:8px;bottom:6px;font-size:12px;color:#ddd}
+.mbar{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.mbar i{width:40px;height:40px;border-radius:50%;background:#3c4043;display:grid;place-items:center;font-style:normal;font-size:11px}
+.mbar i.end{background:#ea4335;width:56px;border-radius:20px}
+.mlink{font-family:ui-monospace,monospace;font-size:12px;background:#1d1e22;border-radius:6px;padding:3px 8px}
+.nl{display:grid;gap:6px;margin-top:8px;font-size:13px}
+.nl div{padding-left:10px;border-left:2px solid #a78bfa;animation:f .4s}
+@keyframes f{from{opacity:0;transform:translateY(4px)}}
+.mrow{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.mrow.s{grid-template-columns:70px minmax(0,1fr) 40px}
+.br{height:8px;background:#26272b;border-radius:9px;overflow:hidden}
+.br i{display:block;height:100%;background:var(--gr);border-radius:9px;transition:width .6s}
+.br.ai i{background:#a78bfa}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.stars{display:flex;gap:4px}
+.stars button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line2);background:none}
+.stars button.on{background:#fff;color:#000}
+.score{font-size:56px;font-weight:800;line-height:1;background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.src div{display:flex;gap:10px;font-size:13px;margin:8px 0}
+.src i{width:22px;height:22px;border-radius:50%;background:rgba(139,92,246,.18);color:var(--ai);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:11px;flex:none}
+</style>
+<section id="s-trial" class="wrap hide pool">
+<div class="bar"><button class="circ" data-go="home" aria-label="Quay lại"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><button class="tab on">Team Trial</button><button class="tab" data-soon="1">Đề case</button><button class="tab" data-soon="1">Ghi chú AI</button></div>
+<div class="st"><i></i>Team Trial · <span id="tstate">sẵn sàng</span></div>
+<h1 class="big" id="ttitle"></h1>
+<div class="p3">
+<div class="pc">
+<div class="lab">TEAM TRIAL<span class="pb"><i class="on"></i><i id="pb2"></i><i></i></span></div>
+<h2 style="font-size:22px">Thử làm việc cùng nhau</h2>
+<div class="sm">15 phút qua Google Meet · không chấm điểm bài</div>
+<div class="cd"><div><b id="cm">15</b><span>phút</span></div><div><b id="cs">00</b><span>giây</span></div></div>
+<div class="row" style="margin-top:0"><button class="btn w" id="join">Vào Google Meet</button><button class="btn" id="cskip" disabled>Tua hết giờ (demo)</button></div>
+</div>
+<div class="pc"><div class="lab">ĐỘI CỦA BẠN · AI CHIA VAI</div><div id="troles"></div></div>
+<div class="pc"><div class="lab">ĐỀ CASE · AI TẠO <span class="pill" id="tint"></span></div><h3 id="ctitle" style="font-size:16px"></h3><p class="mut" id="cbrief" style="font-size:13px;margin:8px 0 0"></p></div>
+</div>
+<div class="two" style="margin-top:14px">
+<div class="pc">
+<div class="lab">CUỘC GỌI <span class="mlink">meet.google.com/hus-tly-sqd</span></div>
+<div id="precall" class="sm">AI đã tạo link Meet và gửi lịch cho cả nhóm. Trợ lý ghi chú của AI chỉ bật khi tất cả thành viên đồng ý (<span id="consent"></span>).</div>
+<div id="incall" class="hide"><div class="tiles" id="tiles"></div><div class="mbar"><i>Mic</i><i>Cam</i><i>Share</i><i class="end">Rời</i></div></div>
+</div>
+<div class="pc">
+<div class="lab">AI GHI CHÚ TRỰC TIẾP</div>
+<div id="spk"><div class="sm">Bắt đầu khi cả nhóm vào cuộc gọi.</div></div>
+<div class="nl" id="notes"></div>
+<div id="crate" class="hide" style="margin-top:14px;border-top:1px solid #232428;padding-top:12px">
+<h3 style="font-size:14px">Bạn thấy làm việc cùng nhóm thế nào?</h3>
+<div class="sm">Chỉ AI đọc đánh giá này, thành viên khác không xem được.</div>
+<div id="rates"></div>
+<button class="btn w" id="cdone">Gửi đánh giá</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="s-result" class="wrap hide pool">
+<div class="bar"><button class="circ" data-go="trial" aria-label="Quay lại"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><button class="tab on">Chemistry check</button></div>
+<div class="st"><i></i>Team Trial · đã xong</div>
+<h1 class="big">Kết quả thử đội</h1>
+<div class="p3">
+<div class="pc"><div class="lab">CHEMISTRY</div><div class="score" id="rsc">0</div><div class="sm" style="margin:4px 0 10px">/100 độ hợp</div><div id="rmeter"></div></div>
+<div class="pc"><div class="lab">AI CHẤM DỰA TRÊN</div><div class="src">
+<div><i>1</i><span><b>Transcript Google Meet:</b> ai nói bao nhiêu phần trăm thời gian, ai đề xuất, ai chốt, có bị cắt lời không.</span></div>
+<div><i>2</i><span><b>Đánh giá kín</b> của từng thành viên, gồm câu "có muốn làm tiếp không".</span></div>
+<div><i>3</i><span><b>Kết quả case</b> nhóm nộp: các phần việc đã chia có làm đủ không.</span></div></div>
+<div class="why" id="rwhy" style="margin-top:8px"></div></div>
+<div class="pc"><div class="lab">PING XÁC NHẬN LẬP SQUAD</div><div id="rping"></div><div class="sm" style="margin-top:8px">AI không quyết thay. Squad chỉ thành lập khi mọi người tự xác nhận.</div><button class="btn w hide" id="rgo" data-go="squads" style="margin-top:12px;width:100%">Xem squad của bạn</button></div>
+</div>
+</section>
+
+<style>
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.team{overflow:hidden;padding:0}
+.team .cv{height:96px;position:relative;padding:12px}
+.team .cv .stt{position:absolute;right:10px;top:10px}
+.team .cv .lg{position:absolute;left:14px;bottom:-26px;border-radius:12px;border:3px solid var(--card);overflow:hidden;background:var(--card)}
+.team .bd{padding:34px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.team .lf{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mut2)}
+</style>
+<section id="s-squads" class="wrap hide">
+<h1 class="pt">Squad của bạn</h1>
+<p class="mut" style="margin:0 0 16px">Squad gắn với một gu thi và ở lại hustly sau mỗi cuộc thi. AI sẽ tìm cuộc thi tiếp theo cho cả đội.</p>
+<div class="tg" id="sqlist"></div>
+</section>
+
+<style>
+.fin{max-width:640px;margin:40px auto;text-align:center;padding:28px}
+.chk{width:76px;height:76px;border-radius:50%;background:var(--grbg);color:var(--gr);display:grid;place-items:center;margin:0 auto 14px}
+.loop{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0}
+.loop span{background:var(--cnt);border-radius:9999px;padding:5px 12px;font-size:12px}
+</style>
+<section id="s-done" class="wrap hide">
+<div class="card fin">
+<div class="chk"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>
+<h1 id="dtitle" style="font-size:24px"></h1>
+<p class="mut">Hồ sơ đội được gửi thẳng cho BTC, và từng thành viên nhận lịch chuẩn bị do AI chia theo vai. Thi xong squad vẫn còn: kết quả lưu vào hồ sơ năng lực của đội, và AI gợi ý cuộc thi tiếp theo.</p>
+<div class="loop"><span>Squad thành lập</span><span>→</span><span>Đi thi cùng nhau</span><span>→</span><span>Squad ở lại hustly</span><span>→</span><span>AI gợi ý cuộc thi tiếp theo</span></div>
+<div class="row" style="justify-content:center"><button class="btn" data-go="squads">Về squad</button><button class="btn w" id="restart">Xem lại từ đầu</button></div>
+</div>
+</section>
+
+<div id="toast" class="toast hide"></div>
+
+<script>
+{
+const STR=['Code / kỹ thuật','Thiết kế UI/UX','Phân tích kinh doanh','Thuyết trình / pitch','Viết & content','Nghiên cứu','Data / AI','Quản lý dự án'];
+const INT=['EdTech','Fintech','Climate','HealthTech','Social impact','Marketing'];
+const ME={id:'me',n:'Mỹ Hoàng',bg:'#fed7aa',cv:'#9a3412',hair:'#2b1d16',skin:'#f3c9a8',shirt:'#fb923c',long:1};
+const PEOPLE=[
+{id:'minh',n:'Minh Nguyễn',s:'HUST · năm 2',city:'Hà Nội',head:'Backend & AI engineer · cựu thành viên CLB lập trình',str:['Code / kỹ thuật','Data / AI'],weak:'Thuyết trình',want:'Bạn làm business và pitch',int:['EdTech','Fintech'],cats:['tech'],sc:94,past:['Top 5 · HackAI 2026','Finalist · Vietnam Datathon'],why:'Bạn mạnh business và pitch, Minh mạnh code nhưng ngại thuyết trình. Hai người bù đúng chỗ thiếu của nhau, và cùng quan tâm EdTech.',bg:'#bfdbfe',cv:'#1e3a8a',hair:'#111',skin:'#e8b892',shirt:'#3b82f6'},
+{id:'lan',n:'Lan Trần',s:'NEU · năm 3',city:'Hà Nội',head:'Product designer · 3 dự án Figma đã hoàn thiện',str:['Thiết kế UI/UX','Viết & content'],weak:'Kỹ thuật',want:'Đội có người code và người làm business',int:['EdTech','Social impact'],cats:['tech','creative'],sc:91,past:['Top 10 · Product Hackathon 2026','Giải Ba · UX Challenge'],why:'Đội đang thiếu người làm prototype. Lan có 3 dự án Figma đã hoàn thiện và từng vào top 10 một hackathon sản phẩm.',bg:'#fbcfe8',cv:'#831843',hair:'#3b2416',skin:'#f6d0b1',shirt:'#ec4899',long:1},
+{id:'thao',n:'Thảo Lê',s:'UEH · năm 2',city:'TP.HCM',head:'Research & data analyst · thích bài toán Climate',str:['Nghiên cứu','Data / AI'],weak:'Pitch',want:'Đội nghiêm túc, chia việc rõ',int:['Climate','Social impact','EdTech'],cats:['biz'],sc:82,past:['Semi-final · ESG Case Competition'],why:'Thảo làm research và số liệu rất chắc, đúng thứ case competition cần. Thảo cũng cần người pitch, và đó là bạn.',bg:'#fef08a',cv:'#713f12',hair:'#1c1917',skin:'#f1c6a0',shirt:'#eab308',long:1},
+{id:'duc',n:'Đức Hoàng',s:'HUST · năm 4',city:'Hà Nội',head:'Backend dev kiêm PM · đã qua 6 hackathon',str:['Code / kỹ thuật','Quản lý dự án'],weak:'Thiết kế',want:'Designer và người làm business',int:['HealthTech','EdTech'],cats:['tech'],sc:80,past:['Winner · HealthTech Hack','Top 8 · HACK@HUSTLY 2025'],why:'Đức là backend kiêm PM, đã qua 6 hackathon. Đức có thể là phương án dự phòng nếu Minh bận.',bg:'#fecaca',cv:'#7f1d1d',hair:'#161616',skin:'#e2b08a',shirt:'#ef4444'},
+{id:'quan',n:'Quân Phạm',s:'FTU · năm 3',city:'Hà Nội',head:'Business analyst · mê pitch và mô hình tài chính',str:['Phân tích kinh doanh','Thuyết trình / pitch'],weak:'Thiết kế',want:'Người làm số liệu kỹ',int:['Fintech','Climate'],cats:['biz'],sc:78,past:['Giải Nhì · Business Case 2026'],why:'Quân trùng thế mạnh pitch với bạn, nên hợp với case competition hơn là hackathon. Cả hai cùng quan tâm Fintech.',bg:'#bbf7d0',cv:'#14532d',hair:'#222',skin:'#deae88',shirt:'#22c55e'},
+{id:'vy',n:'Vy Đỗ',s:'RMIT · năm 1',city:'TP.HCM',head:'Content creator · năm nhất, đang tìm cuộc thi đầu tiên',str:['Viết & content','Thiết kế UI/UX'],weak:'Chưa từng đi thi',want:'Anh chị dẫn dắt cuộc thi đầu tiên',int:['Marketing','Social impact'],cats:['creative'],sc:74,past:[],why:'Vy là sinh viên năm nhất, chưa đi thi lần nào nhưng mạnh content. Bạn đã có kinh nghiệm thi nên có thể dẫn Vy qua cuộc thi đầu tiên.',bg:'#e9d5ff',cv:'#581c87',hair:'#4a2c1a',skin:'#f8d5b8',shirt:'#a855f7',long:1}
+];
+const COMPS=[
+{n:'MIT $50K Vietnam Entrepreneurship Competition',h:'MIT Sloan ASEAN Office & Lawrence S. Ting Foundation',t:'Pitch / Startup',team:'Team 3–5',left:'13d left to apply',loc:'Others',date:'01/05/2026 – 01/03/2027',img:'MIT $50K VIETNAM',bg:'#f1f5f9',fg:'#b91c1c',fit:92,why:'Cần đủ 3 vai build, design, pitch, và squad có đủ cả ba. Ý tưởng EdTech từ Team Trial có thể phát triển tiếp.',views:'5.8K',tm:1},
+{n:'American Computer Science League (ACSL) 2026–2027',h:'American Computer Science League',t:'Hackathon',team:'Team 3–10',left:'13d left to apply',loc:'Others',date:'19/10/2026 – 29/05/2027',img:'ACSL',bg:'#fff',fg:'#b91c1c',fit:71,why:'Thiên về giải thuật nên hợp với Minh, phần còn lại của squad đóng góp ít hơn.',views:'1.1K',tm:0},
+{n:'The Earth Prize 2027',h:'The Earth Foundation',t:'Pitch / Startup',team:'Team 1–5',left:'23d left to apply',loc:'Others',date:'11/01/2026 – 28/05/2027',img:'THE EARTH PRIZE',bg:'#065f46',fg:'#d1fae5',fit:0,views:'1.9K',tm:0},
+{n:'HIR Academic Writing Contest 2026',h:'Harvard International Review',t:'Research / Paper',team:'Team 1–1',left:'15d left to apply',loc:'Others',date:'05/10/2026 – 05/02/2027',img:'HIR',bg:'#fff',fg:'#991b1b',fit:0,views:'1.4K',tm:0},
+{n:'Blue Ocean Student Entrepreneur Competition',h:'Blue Ocean Competition',t:'Pitch / Startup',team:'Team 1–5',left:'20d left to apply',loc:'Others',date:'01/09/2026 – 15/04/2027',img:'BLUE OCEAN',bg:'#1e3a8a',fg:'#bfdbfe',fit:0,views:'2.2K',tm:1}
+];
+const SQUADS=[{n:'ByteMe',m:['duc','minh'],x:'3 cuộc thi cùng nhau'},{n:'Green Case',m:['thao','quan'],x:'2 cuộc thi cùng nhau'},{n:'Đội Content Năm Nhất',m:['vy'],x:'Đang tìm thêm người'}];
+const NEED=[['Code / kỹ thuật','Build'],['Thiết kế UI/UX','Design'],['Thuyết trình / pitch','Pitch']];
+const STEPS=[['onb','Onboarding'],['home','Lướt đồng đội'],['pocket','Pocket'],['trial','Team Trial'],['result','Chemistry & ping'],['squads','Squad'],['comps','AI gợi ý cuộc thi'],['done','Đăng ký thi']];
+const HINT={onb:'Người dùng mới trả lời vài câu. Ở bước cuối, AI đọc câu trả lời và xếp hạng đồng đội.',home:'Tab Đồng đội nằm ngay trên trang Home của hustly. Thử gõ vào ô "Kể cho AI" rồi bấm "Mời vào team" ở 2 người. Lời mời ở trạng thái chờ, khoảng 3 giây sau (giả định) họ mới đồng ý.',pocket:'Pocket nằm trong Your Activities. Tick để gửi lời mời.',trial:'Trang Team Trial dùng bố cục giống trang Team matching của hustly. AI ra đề và chia vai. Bấm "Vào Google Meet", rồi "Tua hết giờ".',result:'AI tổng hợp transcript và đánh giá kín, rồi chờ ping xác nhận từ các thành viên.',squads:'Squad có ảnh bìa và tag "Looking for" giống thẻ team trong pool của hustly. Bấm "Tìm cuộc thi cho squad".',comps:'Tab Cuộc thi giữ nguyên trang Home hiện tại, phía trên thêm khối AI gợi ý cho squad.',done:'Squad đi thi. Thi xong squad vẫn ở lại, và vòng lặp tiếp tục.'};
+const S={view:'onb',o:1,mode:'people',str:['Phân tích kinh doanh','Thuyết trình / pitch'],weak:['Code / kỹ thuật'],int:['EdTech','Fintech'],pocket:[],sel:[],acc:[],cats:[],formed:false,inCall:false,visited:['onb'],reg:'',rank:null,ask:'',kase:null,ai:'none'};
+const $=i=>document.getElementById(i);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const me=()=>Object.assign({},ME,{n:($('fname').value||ME.n).trim()});
+const P=id=>id==='me'?me():PEOPLE.find(p=>p.id===id);
+const fn=p=>p.id==='me'?'Bạn':p.n.split(' ')[0];
+const accd=()=>S.sel.filter(id=>S.acc.includes(id)).map(P);
+const pend=id=>S.sel.includes(id)&&!S.acc.includes(id);
+const team=()=>[me(),...accd()];
+const IC={loc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.5-7-11a7 7 0 0114 0c0 4.5-7 11-7 11z"/></svg>',cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',tro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 6h3a3 3 0 01-3 4M7 6H4a3 3 0 003 4"/></svg>',usr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0M16 4a3 3 0 010 6M21 20a6 6 0 00-4-5.6"/></svg>',spk:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"/></svg>',fire:'<svg viewBox="0 0 24 24" fill="#fb923c"><path d="M12 2c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3-1-3 0-6 1-9z"/></svg>',clk:'<svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3L2 6M19 3l3 3"/></svg>'};
+const av=(p,s=40,sq)=>`<svg class="av" width="${s}" height="${s}" viewBox="0 0 64 64" style="border-radius:${sq?'12px':'50%'}" aria-hidden="true"><rect width="64" height="64" fill="${p.bg}"/>${p.long?`<path d="M16 30c0-12 7-18 16-18s16 6 16 18v20h-7V32H23v18h-7z" fill="${p.hair}"/>`:''}<ellipse cx="32" cy="66" rx="24" ry="20" fill="${p.shirt}"/><rect x="27" y="36" width="10" height="10" rx="4" fill="${p.skin}"/><circle cx="32" cy="28" r="12" fill="${p.skin}"/><path d="M19.5 27c0-9 5.5-14 12.5-14s12.5 5 12.5 14c-3-5-7.5-7-12.5-7s-9.5 2-12.5 7z" fill="${p.hair}"/></svg>`;
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),3400)};
+const save=()=>window.claude?.hot?.snapshot?.(()=>S);
+function setAI(m){S.ai=m;const e=$('aim');e.textContent=m==='live'?'AI thật · đang chạy':m==='demo'?'AI: chế độ demo (offline)':'AI: chưa gọi';e.classList.toggle('live',m==='live')}
+async function ai(task,data){
+try{const c=new AbortController();const t=setTimeout(()=>c.abort(),60000);
+const r=await fetch('api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,data}),signal:c.signal});clearTimeout(t);
+if(!r.ok)throw 0;const j=await r.json();if(!j||j.error)throw 0;setAI('live');return j}catch(e){setAI('demo');return null}}
+function profile(){return {name:me().n,school:$('fschool').value,now:$('fnow').value,strengths:S.str,weaknesses:S.weak,interests:S.int,wants:$('fwant').value}}
+function mockRank(q){const w=(q||'').toLowerCase();return PEOPLE.map(p=>{let s=p.sc;let extra='';if(w){const hay=(p.str.join(' ')+' '+p.int.join(' ')+' '+p.s+' '+p.city+' '+p.head).toLowerCase();const hit=w.split(/[\s,.]+/).filter(x=>x.length>2&&hay.includes(x));s=Math.min(99,s-12+hit.length*9);if(hit.length)extra=` Khớp yêu cầu của bạn: ${hit.slice(0,3).join(', ')}.`}return {id:p.id,score:s,reason:p.why+extra}}).sort((a,b)=>b.score-a.score)}
+async function rank(q){
+S.rank=null;S.loading=true;if(S.view==='home')rHome();
+const cand=PEOPLE.map(p=>({id:p.id,name:p.n,school:p.s,city:p.city,strengths:p.str,weakness:p.weak,interests:p.int,looking_for:p.want,past:p.past}));
+const j=await ai('match',{me:profile(),query:q||'',candidates:cand});
+let r=j&&Array.isArray(j.results)?j.results.filter(x=>P(x.id)):null;
+if(!r||!r.length)r=mockRank(q);
+S.rank=r.sort((a,b)=>b.score-a.score);S.loading=false;save();if(S.view==='home')rHome();return S.rank}
+function picks(id,arr,key){$(id).innerHTML=arr.map(x=>`<button data-pk="${key}" data-v="${esc(x)}" class="${S[key].includes(x)?'on':''}">${esc(x)}</button>`).join('')}
+let tmr=null,ntmr=null,left=900;
+function go(v){
+if(v==='comps'){S.mode='comps';v='home'}
+if(v==='trial'&&accd().length<1){toast('Cần ít nhất 1 người đồng ý vào team trước.');v='home';S.mode='people'}
+if(v!=='trial'){clearInterval(tmr);clearInterval(ntmr)}
+S.view=v;const k=v==='home'?(S.mode==='comps'?'comps':'home'):v;if(!S.visited.includes(k))S.visited.push(k);
+document.querySelectorAll('section').forEach(s=>s.classList.add('hide'));$('s-'+v).classList.remove('hide');
+document.body.classList.toggle('dk',v==='trial'||v==='result');
+const nv={home:'home',pocket:'pocket',squads:'squads'}[v];document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',!!nv&&b.dataset.go===nv));
+({onb:rOnb,home:rHome,pocket:rPocket,trial:rTrial,result:rResult,squads:rSquads,done:rDone})[v]();
+rSteps();scrollTo(0,0);save()}
+function rSteps(){const cur=S.view==='home'?(S.mode==='comps'?'comps':'home'):S.view;
+$('steps').innerHTML=STEPS.map(([k,l],i)=>`<button data-go="${k}" class="${k===cur?'on':S.visited.includes(k)?'done':''}">${i+1}. ${l}</button>`).join('');
+$('hint').textContent='Demo flow · '+HINT[cur];$('meav').innerHTML=av(me(),30)}
+function rOnb(){['o1','o2','o3'].forEach((o,i)=>$(o).classList.toggle('hide',S.o!==i+1));[1,2,3].forEach(i=>$('p'+i).classList.toggle('on',i<=S.o));
+picks('pk-str',STR,'str');picks('pk-weak',STR,'weak');picks('pk-int',INT,'int');
+if(S.o===3){$('aiload').classList.remove('hide');$('aidone').classList.add('hide');
+rank('').then(()=>{$('aiload').classList.add('hide');$('aidone').classList.remove('hide');const nm=me().n;const top=S.rank.slice(0,2).map(r=>fn(P(r.id))).join(' và ');
+$('aisum').textContent=`${nm} mạnh ${S.str.join(', ').toLowerCase()}, quan tâm ${S.int.join(', ')}, cần người bù phần ${S.weak.join(', ').toLowerCase()}. Vai hợp nhất: Product / Business lead. Hai người hợp nhất lúc này: ${top}.`})}}
+function rFilters(){
+if(S.mode==='comps'){const sec=(t,a)=>`<div class="fsec"><h4>${t}</h4>${a.map(([l,c,on])=>`<label class="fopt"><input type="checkbox" ${on?'checked':''}>${l}<span class="cnt">${c}</span></label>`).join('')}</div>`;
+$('filters').innerHTML='<h3>Filters</h3>'+sec('STATUS',[['Upcoming',2],['Open',18,1],['Ongoing',34],['Completed',167]])+sec('COMPETITION TYPE',[['Hackathon',70],['Case Competition',58],['Pitch / Startup',46],['Debate / MUN',4],['Research / Paper',41]])+sec('OPEN TO',[['High School Student',108],['University Student',180],['Professional',87]]);return}
+const g=[['tech','Hackathon / Tech',412],['biz','Case / Business',389],['creative','Creative / Content',201]];
+$('filters').innerHTML=`<h3>Filters</h3><div class="fsec"><h4>ĐANG TÌM ĐỘI CHO</h4>${g.map(([k,l,c])=>`<label class="fopt"><input type="checkbox" data-cat="${k}" ${S.cats.includes(k)?'checked':''}>${l}<span class="cnt">${c}</span></label>`).join('')}</div>
+<div class="fsec"><h4>KỸ NĂNG</h4>${[['Code / kỹ thuật',318],['Thiết kế UI/UX',204],['Phân tích kinh doanh',276],['Thuyết trình / pitch',190],['Data / AI',151]].map(([l,c])=>`<label class="fopt"><input type="checkbox">${l}<span class="cnt">${c}</span></label>`).join('')}</div>
+<div class="fsec"><h4>THÀNH PHỐ</h4>${[['Hà Nội',602],['TP.HCM',514],['Online',132]].map(([l,c])=>`<label class="fopt"><input type="checkbox">${l}<span class="cnt">${c}</span></label>`).join('')}</div>`}
+function lab(id){return pend(id)?'Đang chờ phản hồi':S.acc.includes(id)&&S.sel.includes(id)?'Đã vào team':'Mời vào team'}
+function pCard(r){const p=P(r.id),s=S.pocket.includes(p.id),c=pend(p.id)?'wait':S.sel.includes(p.id)?'ok':'w';
+return `<div class="card cc"><div class="thumb">${av(p,120,1)}</div><div class="bd">
+<div class="r1"><div><h3>${esc(p.n)}</h3><div class="mut" style="font-size:13px">${esc(p.head)}</div></div><span class="open">${Math.round(r.score)}% hợp</span></div>
+<div class="meta"><span class="pill g">${pend(p.id)||S.sel.includes(p.id)?'Đã nhận lời mời của bạn':'Đang tìm đội'}</span><span class="ic">${IC.loc}${esc(p.city)}</span><span class="ic">${IC.usr}${esc(p.s)}</span><span class="ic">${IC.tro}${p.past.length} cuộc thi</span></div>
+<div class="tags"><span class="pill grad"><i></i>AI match</span>${p.str.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<span class="pill">+${p.int.length}</span></div>
+<div class="why"><b>Vì sao AI gợi ý: </b>${esc(r.reason)}</div>
+${p.past.length?`<div class="sm">${p.past.map(esc).join(' · ')}</div>`:'<div class="sm">Chưa đi thi lần nào, đang tìm cuộc thi đầu tiên.</div>'}
+<div class="acts"><button class="btn ${c}" data-inv="${p.id}">${lab(p.id)}</button><button class="btn ${s?'ok':''}" data-save="${p.id}">${s?'Đã lưu Pocket':'Lưu vào Pocket'}</button><button class="btn" data-msg="${p.id}">Nhắn tin</button></div>
+</div></div>`}
+function cCard(c,ai){return `<div class="card cc"><div class="thumb" style="background:${c.bg};color:${c.fg};font-size:14px">${esc(c.img)}</div><div class="bd">
+<div class="r1"><div><h3>${esc(c.n)}</h3><div class="mut" style="font-size:13px">${esc(c.h)}</div></div><span class="open">Open</span></div>
+<div class="meta"><span class="pill g">${esc(c.left)}</span><span class="ic">${IC.loc}${esc(c.loc)}</span><span class="ic">${IC.cal}${esc(c.date)}</span></div>
+<div class="tags">${ai?`<span class="pill grad"><i></i>Hợp squad ${c.fit}%</span>`:'<span class="pill grad"><i></i>hustly buddy</span>'}<span class="pill">${esc(c.t)}</span><span class="pill">${esc(c.team)}</span></div>
+${ai?`<div class="why"><b>Vì sao hợp squad: </b>${esc(c.why)}</div><div class="acts"><button class="btn w" data-reg="${esc(c.n)}">Đăng ký cả squad</button><button class="btn" data-share="1">Gửi vào nhóm chat squad</button></div>`:''}
+</div></div>`}
+function rRight(){
+if(S.mode==='comps'){$('right').innerHTML=`<div class="card sc"><div class="hh">${IC.fire}Trending Now</div>${COMPS.filter(c=>c.views).sort((a,b)=>parseFloat(b.views)-parseFloat(a.views)).slice(0,4).map(c=>`<div class="li"><div class="mini" style="background:${c.bg};color:${c.fg}">${esc(c.img)}</div><div style="flex:1;min-width:0"><div class="t">${esc(c.n)}</div><div class="s">${c.views} views • ${c.tm} in team matching</div></div></div>`).join('')}<button class="more">See more →</button></div>
+<div class="card sc"><div class="hh">${IC.clk}Upcoming Deadlines</div>${COMPS.slice(0,3).map((c,i)=>`<div class="li"><div class="mini" style="background:${c.bg};color:${c.fg}">${esc(c.img)}</div><div style="flex:1;min-width:0"><div class="t">${esc(c.n)}</div><div class="s">Closes ${esc(c.date.split('– ')[1]||'')}</div></div><span class="pill r">${['13d left','13d left','23d left'][i]}</span></div>`).join('')}</div>`;return}
+const t=team(),all=[me(),...S.sel.map(P)],have=new Set([...S.str,...t.slice(1).flatMap(p=>p.str)]);
+const miss=NEED.filter(([k])=>!have.has(k));const sug=miss.length?(S.rank||[]).map(r=>P(r.id)).find(p=>!S.sel.includes(p.id)&&p.str.includes(miss[0][0])):null;
+$('right').innerHTML=`<div class="card sc"><div class="hh"><span class="sq" style="width:24px;height:24px;border-radius:7px">${IC.usr.replace('currentColor','#fff')}</span>Đội đang ghép</div>
+<div class="sm">Chỉ người đã đồng ý mới được tính vào đội.</div>
+${all.map(p=>{const w=p.id!=='me'&&pend(p.id);return `<div class="slot" style="${w?'opacity:.6':''}">${av(p,36)}<div style="min-width:0"><div style="font-size:13px;font-weight:600">${esc(p.id==='me'?'Bạn':p.n)}</div><div class="s sm">${p.id==='me'?'Business & pitch':w?'Đang chờ phản hồi…':'Đã đồng ý · '+esc(p.str[0])}</div></div>${p.id!=='me'?`<button class="x" data-inv="${p.id}">${w?'Hủy':'Bỏ'}</button>`:''}</div>`}).join('')}
+${all.length<4?'<div class="slot"><span class="ph"></span><span class="sm">Còn trống</span></div>':''}
+<div class="need">${NEED.map(([k,l])=>`<span class="pill ${have.has(k)?'g':''}">${have.has(k)?'Đã có':'Thiếu'} ${l}</span>`).join('')}</div>
+<div class="why">${sug?`<b>AI: </b>Đội đang thiếu ${miss[0][1]}. ${esc(fn(sug))} hợp nhất.`:miss.length?`<b>AI: </b>Đội đang thiếu ${miss.map(m=>m[1]).join(', ')}.`:'<b>AI: </b>Đội đã đủ Build, Design, Pitch. Thử làm việc cùng nhau nhé!'}</div>
+<button class="btn w" id="mktrial" style="width:100%;margin-top:10px" ${t.length>1?'':'disabled'}>Bắt đầu Team Trial</button>
+<div class="sm" style="margin-top:8px">Demo: giả định mọi người đồng ý sau khoảng 3 giây.</div></div>
+<div class="card sc"><div class="hh">${IC.fire}Squad nổi bật</div>${SQUADS.map(q=>`<div class="li"><div class="stack">${q.m.map(id=>av(P(id),30)).join('')}</div><div style="flex:1;min-width:0"><div class="t">${esc(q.n)}</div><div class="s">${esc(q.x)}</div></div></div>`).join('')}<button class="more" data-go="squads">See more →</button></div>`}
+function rHome(){
+document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+$('q').placeholder=S.mode==='comps'?'Search by hackathon title or keyword':'Tìm đồng đội theo kỹ năng, trường, mảng quan tâm';
+rFilters();rRight();
+if(S.mode==='comps'){const fitc=COMPS.filter(c=>c.fit).sort((a,b)=>b.fit-a.fit);
+$('center').innerHTML=`<div class="card promo"><span class="sq">${IC.spk}</span><div class="tx"><h3>${S.formed?'AI gợi ý cho Squad Tech':'AI gợi ý cho bạn và đội đang ghép'}</h3><div class="sm">Dựa trên kỹ năng, lịch rảnh và lịch sử thi của cả đội.</div></div></div>${fitc.map(c=>cCard(c,1)).join('')}
+<div class="shown">Showing 1–${COMPS.length} of 219 competitions</div>${COMPS.map(c=>cCard(c,0)).join('')}`;return}
+const list=(S.rank||[]).filter(r=>!S.cats.length||P(r.id).cats.some(c=>S.cats.includes(c)));
+$('center').innerHTML=`<div class="card promo"><span class="sq">${IC.spk}</span><div class="tx"><h3>Kể cho AI bạn cần đồng đội thế nào</h3><div class="sm">AI đọc hồ sơ của bạn và xếp hạng lại danh sách.</div></div><form id="askf"><input id="ask" placeholder="VD: cần 1 bạn code giỏi, thích EdTech, ở Hà Nội" value="${esc(S.ask)}"><button>Hỏi AI</button></form></div>
+<div class="shown">${S.loading?'<span class="dots"><i></i><i></i><i></i></span> AI đang xếp hạng…':`Showing 1–${list.length} of 1.248 người đang tìm đội${S.ask?` · xếp theo: “${esc(S.ask)}”`:''}`}</div>
+${S.loading?'':list.map(pCard).join('')}<p class="sm">Hồ sơ trong prototype là dữ liệu giả lập.</p>`;
+const f=$('askf');f&&f.addEventListener('submit',e=>{e.preventDefault();S.ask=$('ask').value.trim();rank(S.ask)})}
+function rPocket(){
+$('pklist').innerHTML=S.pocket.length?S.pocket.map(id=>{const p=P(id);return `<label class="pkrow"><input type="checkbox" data-sel="${id}" ${S.sel.includes(id)?'checked':''}>${av(p,44)}<div style="flex:1;min-width:0"><div style="font-weight:700">${esc(p.n)}</div><div class="sm">${esc(p.head)}</div></div><span class="sm">${pend(id)?'Đang chờ':S.sel.includes(id)?'Đã vào team':''}</span></label>`}).join(''):'<p class="mut">Pocket còn trống. Về Home và lưu vài người nhé.</p><button class="btn" data-go="home">Lướt đồng đội</button>';
+const n=accd().length,w=S.sel.length-n;
+$('pkside').innerHTML=`<div class="hh">Thử đội trước khi thành đội</div><p class="mut" style="font-size:13px;margin:0">Ghép đội ngẫu nhiên trên mạng xã hội hay trong group thì không có cách nào biết trước là hợp hay không. Team Trial cho cả nhóm làm thử một mini case 15 phút qua Google Meet.</p><p class="sm">${n?`Đã đồng ý: ${team().map(fn).join(', ')}.`:'Chưa ai đồng ý.'}${w?` ${w} người đang chờ phản hồi.`:''}</p><button class="btn w" id="mktrial2" ${n?'':'disabled'}>Bắt đầu Team Trial</button>`}
+function roleFor(p){if(p.id==='me')return 'Business case & chốt ý tưởng';if(p.str.includes('Code / kỹ thuật'))return 'Đánh giá khả thi kỹ thuật';if(p.str.includes('Thiết kế UI/UX'))return 'Phác 1 màn hình chính';return 'Tìm số liệu & insight'}
+function share(){const t=team();const b=t.length===2?[55,45]:t.length===3?[41,31,28]:[34,24,22,20];return t.map((p,i)=>[p,b[i]])}
+function topic(){const ci=accd().flatMap(p=>p.int).filter(x=>S.int.includes(x));return ci[0]||S.int[0]||'EdTech'}
+function mockCase(){const tp=topic();return {title:tp==='EdTech'?'Sinh viên năm nhất không biết bắt đầu đi thi từ đâu. Đề xuất 1 tính năng giúp họ.':`Đề xuất 1 sản phẩm ${tp} cho sinh viên.`,brief:'Trong 15 phút, chốt 1 vấn đề, 1 giải pháp và 1 màn hình chính. Bài không chấm điểm. Mục đích là xem các bạn chia việc, lắng nghe và ra quyết định cùng nhau.',roles:team().map(p=>({id:p.id,role:roleFor(p)}))}}
+async function rTrial(){
+const tp=topic();$('ttitle').textContent='Team Trial · '+tp;$('tint').textContent=tp;
+$('consent').textContent=`${team().length}/${team().length} đồng ý`;
+$('precall').classList.toggle('hide',S.inCall);$('incall').classList.toggle('hide',!S.inCall);$('crate').classList.add('hide');$('cskip').disabled=!S.inCall;$('join').disabled=S.inCall;
+$('tstate').textContent=S.inCall?'đang diễn ra':'sẵn sàng';$('pb2').classList.toggle('on',S.inCall);
+left=900;$('cm').textContent='15';$('cs').textContent='00';clearInterval(tmr);clearInterval(ntmr);
+const sig=S.sel.join()+tp;
+if(!S.kase||S.kase.sig!==sig){$('ctitle').innerHTML='<span class="dots"><i></i><i></i><i></i></span> AI đang ra đề…';$('cbrief').textContent='';$('troles').innerHTML='';
+const j=await ai('case',{topic:tp,members:team().map(p=>({id:p.id,name:p.id==='me'?p.n+' (người dùng)':p.n,strengths:p.id==='me'?S.str:p.str}))});
+const k=j&&j.title?j:mockCase();k.sig=sig;S.kase=k;save()}
+const k=S.kase;$('ctitle').textContent=k.title;$('cbrief').textContent=k.brief||'';
+$('troles').innerHTML=team().map(p=>{const r=(k.roles||[]).find(x=>x.id===p.id);return `<div class="mem">${av(p,36)}<div><div class="t">${esc(p.id==='me'?'Bạn':p.n)}</div><div class="sm">${esc(r?r.role:roleFor(p))}</div></div></div>`}).join('');
+if(S.inCall)startCall()}
+function noteFor(p){const f=fn(p);if(p.str.includes('Code / kỹ thuật'))return `${f} đề xuất dùng dữ liệu cuộc thi public để gợi ý lộ trình. Kỹ thuật làm được trong 1 tuần.`;if(p.str.includes('Thiết kế UI/UX'))return `${f} nhận phác màn hình chính, chia sẻ lên Meet sau 5 phút.`;return `${f} chia sẻ insight: tân sinh viên sợ nhất là không có ai đi cùng.`}
+function startCall(){const t=team();
+$('tiles').innerHTML=t.map((p,i)=>`<div class="tile ${i===0?'talk':''}" id="tl${i}">${av(p,60)}<span>${esc(p.id==='me'?'Bạn':p.n)}</span></div>`).join('');
+$('spk').innerHTML='<div class="sm">Thời lượng nói (đo từ transcript)</div>'+share().map(([p,v])=>`<div class="mrow s"><span>${esc(fn(p))}</span><div class="br ai"><i style="width:0%" data-w="${v}"></i></div><b>${v}%</b></div>`).join('');
+setTimeout(()=>document.querySelectorAll('#spk i').forEach(e=>e.style.width=e.dataset.w+'%'),60);
+const N=['Bạn mở đầu: người dùng năm nhất sợ điều gì nhất khi đi thi?',...accd().map(noteFor),'Nhóm thống nhất: làm 1 màn hình + 3 câu hỏi onboarding.','Còn bỏ ngỏ: đo thành công bằng chỉ số nào?'];
+$('notes').innerHTML='';let k=0,sp=0;const add=()=>{if(k>=N.length){clearInterval(ntmr);return}$('notes').insertAdjacentHTML('beforeend',`<div>${esc(N[k++])}</div>`);sp=(sp+1)%t.length;t.forEach((_,i)=>$('tl'+i)&&$('tl'+i).classList.toggle('talk',i===sp))};
+add();ntmr=setInterval(add,2200);
+tmr=setInterval(()=>{left--;if(left<=0){endCase();return}$('cm').textContent=String(Math.floor(left/60)).padStart(2,'0');$('cs').textContent=String(left%60).padStart(2,'0')},1000)}
+function endCase(){clearInterval(tmr);clearInterval(ntmr);$('cm').textContent='00';$('cs').textContent='00';$('tstate').textContent='hết giờ';$('crate').classList.remove('hide');
+$('rates').innerHTML=['Giao tiếp','Chia việc','Muốn làm tiếp'].map(q=>`<div class="rate"><span>${q}</span><div class="stars">${[1,2,3,4,5].map(v=>`<button data-st="${v}" class="${v<=4?'on':''}" aria-label="${v} sao">${v}</button>`).join('')}</div></div>`).join('')}
+function rResult(){const ms=accd(),sh=share();
+const m=[['Cân bằng thời lượng nói',84],['Chia việc rõ ràng',91],['Đánh giá kín của nhóm',88],['Muốn làm tiếp',86]];
+$('rsc').textContent=Math.round(m.reduce((a,b)=>a+b[1],0)/m.length);
+$('rmeter').innerHTML=m.map(([l,v])=>`<div class="mrow"><span>${l}</span><div class="br"><i style="width:${v}%"></i></div><b>${v}</b></div>`).join('');
+const a=ms[0],b=ms[1]||ms[0];
+$('rwhy').innerHTML=`<b>AI nhận xét: </b>${sh.map(([p,v])=>`${esc(fn(p))} nói ${v}%`).join(', ')}, không ai lấn át. ${esc(fn(a))} đề xuất hướng làm từ phút thứ 3, và nhóm chốt hướng ở phút thứ 9. Điểm cần lưu ý: có 2 lần ý kiến của ${esc(fn(b))} bị cắt ngang, nên khi thi thật cần một người điều phối.`;
+const all=team();
+$('rping').innerHTML=all.map((p,i)=>`<div class="mem">${av(p,36)}<span class="t" style="flex:1">${esc(p.id==='me'?'Bạn':p.n)}</span><span class="pill ${i===0?'g':''}" id="pg${i}">${i===0?'Đã xác nhận':'Đang chờ…'}</span></div>`).join('');
+$('rgo').classList.add('hide');
+all.slice(1).forEach((p,i)=>setTimeout(()=>{const e=$('pg'+(i+1));if(!e)return;e.textContent='Đã xác nhận';e.classList.add('g');if(i===all.length-2){S.formed=true;save();toast('Squad đã thành lập! Cả đội đều muốn đi tiếp.');$('rgo').classList.remove('hide')}},900*(i+1)))}
+function rSquads(){const ms=accd().length?accd():[P('minh'),P('lan')],m=me();
+const sq=[{t:'Squad Tech · Hackathon',st:S.formed?'Đã thành lập':'Đang thử đội',g:S.formed,mem:[m,...ms],lf:['Hackathon','EdTech','Pitch / Startup'],x:'Chemistry 87/100',cta:1,c1:'#1e3a8a',c2:'#831843'},
+{t:'Squad Business case',st:'Đang thử đội',g:0,mem:[m,P('quan'),P('thao')],lf:['Case','Climate','Data Analysis'],x:'Team Trial lúc 20:00 tối nay',c1:'#14532d',c2:'#713f12'},
+{t:'Squad Creative',st:'Chưa có',g:0,mem:[m],lf:['Content','Design'],x:'AI gợi ý: Vy, Lan',c1:'#581c87',c2:'#9a3412'}];
+$('sqlist').innerHTML=sq.map(s=>`<div class="card team"><div class="cv" style="background:linear-gradient(120deg,${s.c1},${s.c2})"><span class="pill ${s.g?'g':''} stt">${s.st}</span><div class="lg stack" style="display:flex;padding:4px">${s.mem.map(p=>av(p,40)).join('')}</div></div>
+<div class="bd"><h3 style="font-size:17px">${s.t}</h3><div class="sm">${s.mem.map(p=>esc(fn(p))).join(', ')} · ${s.x}</div>
+<div class="lf">Looking for ${s.lf.map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+${s.cta?'<button class="btn w" data-go="comps">Tìm cuộc thi cho squad</button>':'<button class="btn" data-go="home">Tìm thêm người</button>'}</div></div>`).join('')}
+function rDone(){$('dtitle').textContent='Squad Tech đã đăng ký '+(S.reg||'cuộc thi')}
+function invite(id){S.sel.push(id);toast(`Đã gửi lời mời tới ${fn(P(id))}. Đang chờ phản hồi…`);setTimeout(()=>{if(!S.sel.includes(id)||S.acc.includes(id))return;S.acc.push(id);toast(`${fn(P(id))} đã đồng ý vào team!`);if(S.view==='home')rHome();if(S.view==='pocket')rPocket();save()},3000)}
+document.addEventListener('click',e=>{
+const t=e.target.closest('button,input');if(!t)return;const d=t.dataset;
+if(d.soon){toast('Ngoài phạm vi prototype: phần này giữ nguyên như hustly hiện tại.');return}
+if(d.go){if(d.go==='home'){S.mode='people'}go(d.go);return}
+if(d.mode){S.mode=d.mode;const k=d.mode==='comps'?'comps':'home';if(!S.visited.includes(k))S.visited.push(k);rHome();rSteps();save();return}
+if(d.o){S.o=+d.o;rOnb();save();return}
+if(d.pk){const a=S[d.pk];const i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);t.classList.toggle('on');save();return}
+if(d.cat){S.cats=t.checked?[...S.cats,d.cat]:S.cats.filter(x=>x!==d.cat);rHome();return}
+if(d.inv){const i=S.sel.indexOf(d.inv);if(i<0){if(S.sel.length>=3){toast('Team Trial tối đa 4 người. Bỏ bớt một người trước nhé.');return}invite(d.inv)}else{S.sel.splice(i,1);S.acc=S.acc.filter(x=>x!==d.inv)}rHome();save();return}
+if(d.save){const i=S.pocket.indexOf(d.save);if(i<0){S.pocket.push(d.save);toast(P(d.save).n+' đã vào Pocket')}else S.pocket.splice(i,1);rHome();save();return}
+if(d.msg){const p=P(d.msg);toast(`Gợi ý mở lời từ AI: "Chào ${fn(p)}, mình mạnh pitch, thấy bạn mạnh ${p.str[0].toLowerCase()}. Thử một Team Trial qua Meet cùng nhau không?"`);return}
+if(d.sel!==undefined&&t.type==='checkbox'){if(t.checked){if(S.sel.length>=3){t.checked=false;toast('Team Trial tối đa 4 người.');return}invite(d.sel)}else{S.sel=S.sel.filter(x=>x!==d.sel);S.acc=S.acc.filter(x=>x!==d.sel)}rPocket();save();return}
+if(t.id==='mktrial'||t.id==='mktrial2'){S.inCall=false;go('trial');return}
+if(t.id==='join'){S.inCall=true;$('precall').classList.add('hide');$('incall').classList.remove('hide');$('cskip').disabled=false;t.disabled=true;$('tstate').textContent='đang diễn ra';$('pb2').classList.add('on');startCall();save();return}
+if(t.id==='cskip'){endCase();return}
+if(d.st){[...t.parentElement.children].forEach(b=>b.classList.toggle('on',+b.dataset.st<=+d.st));return}
+if(t.id==='cdone'){go('result');return}
+if(d.reg){S.reg=d.reg;go('done');return}
+if(d.share){toast('Đã gửi gợi ý vào nhóm chat của squad');return}
+if(t.id==='qbtn'){if(S.mode==='people'){S.ask=$('q').value.trim();rank(S.ask)}else toast('Tìm kiếm cuộc thi giữ nguyên như hustly hiện tại.');return}
+if(t.id==='restart'){Object.assign(S,{o:1,mode:'people',pocket:[],sel:[],acc:[],cats:[],formed:false,inCall:false,visited:['onb'],reg:'',rank:null,ask:'',kase:null});go('onb');return}
+});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('qbtn').click()}});
+const start=d=>{if(d&&d.view)Object.assign(S,d);S.acc=S.acc||[];S.sel.forEach(id=>{if(!S.acc.includes(id))S.acc.push(id)});S.loading=false;if(S.view!=='onb'&&!S.rank)S.rank=mockRank(S.ask);setAI(S.ai||'none');go(S.view)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
