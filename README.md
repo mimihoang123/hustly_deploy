@@ -2,7 +2,7 @@
 
 Prototype cho HACK@HUSTLY 2026 (hướng Enhance).
 
-**Demo:** [link Vercel]
+**Demo:** https://hustlydeploy.vercel.app/
 
 hustlyspace hiện là nơi tìm cuộc thi. Prototype này thêm một chế độ lấy đội làm trung tâm ngay trên trang Home: sinh viên tìm và giữ đồng đội trước, thử làm việc cùng nhau qua Team Trial, rồi để AI gợi ý cuộc thi cho cả đội. Đội (squad) vẫn ở lại hustly sau mỗi cuộc thi. Giao diện và bố cục bám theo hustlyspace hiện tại.
 
